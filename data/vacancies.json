@@ -1,1 +1,32 @@
-
+[
+  {
+    "company": "Google",
+    "grade": "senior",
+    "salary": 450000
+  },
+  {
+    "company": "Yandex",
+    "grade": "middle",
+    "salary": 300000
+  },
+  {
+    "company": "Tinkoff",
+    "grade": "senior",
+    "salary": 400000
+  },
+  {
+    "company": "Ozon",
+    "grade": "junior",
+    "salary": 150000
+  },
+  {
+    "company": "VK",
+    "grade": "middle",
+    "salary": 280000
+  },
+  {
+    "company": "Рога_и_Копыта",
+    "grade": "senior",
+    "salary": 1000000
+  }
+]
