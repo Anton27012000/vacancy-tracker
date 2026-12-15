@@ -1,27 +1,30 @@
 # Vacancy Tracker
 
-A lightweight CLI application for managing job vacancies, built with Go.
+A lightweight command-line application for managing job vacancies, built with Go.
 
-Vacancy Tracker allows users to add job listings, browse saved vacancies, and retrieve the highest-paying opportunities. All data is persisted locally in a JSON file and automatically restored on startup.
+Vacancy Tracker allows users to maintain a local collection of job opportunities, validate vacancy data, prevent duplicate entries, and quickly identify the highest-paying positions.
 
 ## Features
 
-- **Add vacancies** with company name, seniority level, and salary.
-- **List vacancies** in insertion order.
-- **Rank vacancies** by salary and retrieve the top N results.
-- **Validate input** and report field-specific errors.
-- **Persist data** in a local JSON file.
-- **Restore state** automatically on application startup.
-- **Handle errors gracefully** without terminating the application on invalid user input.
+- **Add vacancies** — create new vacancy records with company name, grade, and salary.
+- **List vacancies** — display all saved vacancies.
+- **Top vacancies** — show the highest-paying vacancies.
+- **Input validation** — validate required fields, salary values, and supported grades.
+- **Duplicate prevention** — reject vacancies that have the same company, grade, and salary.
+- **JSON persistence** — store vacancy data in a local JSON file.
+- **Data restoration** — automatically load previously saved vacancies on startup.
+- **Graceful error handling** — display user-friendly error messages without terminating the application when an invalid command is entered.
 
 ## Tech Stack
 
-- **Language:** Go
-- **Data serialization:** `encoding/json`
-- **Persistence:** Local filesystem (`os`)
-- **Core concepts:** Interfaces, structs, slices, methods, and sorting
-- **Error handling:** Wrapped errors, `errors.Is`, `errors.As`, and `errors.Join`
-- **Context management:** `context.Context`
+- **Language:** Go 1.22+
+- **Standard library:**
+    - `encoding/json` — JSON serialization and deserialization.
+    - `os` and `path/filepath` — file system operations.
+    - `context` — context propagation.
+    - `errors` — error wrapping and inspection.
+    - `sort` — sorting vacancies by salary.
+    - `strings` and `strconv` — command parsing and input processing.
 
 ## Project Structure
 
@@ -48,129 +51,170 @@ vacancy-tracker/
 └── README.md
 ```
 
-### Architecture
+## Architecture
 
-The application follows a layered structure with clear separation of concerns.
+The application follows a layered structure with clear separation of responsibilities.
 
 | Package | Responsibility |
 |---|---|
-| `cmd/vacancy-tracker` | Application entry point and dependency wiring |
-| `internal/vacancy` | Domain model and validation rules |
-| `internal/repository` | Storage abstraction |
-| `internal/storage` | JSON-based persistence implementation |
-| `internal/app` | Application services and business logic |
-| `internal/cli` | Command parsing and terminal interaction |
+| `cmd/vacancy-tracker` | Application entry point and dependency initialization. |
+| `internal/vacancy` | Vacancy domain model and validation rules. |
+| `internal/repository` | Repository interface defining the storage contract. |
+| `internal/storage` | JSON-based implementation of the repository interface. |
+| `internal/app` | Application services and business logic. |
+| `internal/cli` | Command parsing, user input, and terminal output. |
 
-The application service depends on the `Repository` interface rather than a concrete storage implementation. This keeps business logic independent of persistence details and allows alternative storage backends to be introduced without changing the service layer.
+The application service depends on the repository interface rather than a concrete storage implementation. This keeps business logic independent of the persistence mechanism.
 
 ## Getting Started
 
 ### Prerequisites
 
-- Go 1.22 or later
+- Go 1.22 or later.
 
-### Clone the repository
+### Run the application
+
+Clone the repository:
 
 ```bash
-git clone <REPOSITORY_URL>
+git clone <repository-url>
 cd vacancy-tracker
 ```
 
-### Run the application
+Run the application:
 
 ```bash
 go run ./cmd/vacancy-tracker
 ```
 
-### Build the application
-
-```bash
-go build ./cmd/vacancy-tracker
-```
-
-### Verify all packages
+Build the application:
 
 ```bash
 go build ./...
 ```
 
-## CLI Usage
-
-The application supports the following commands:
+## CLI Commands
 
 | Command | Description |
 |---|---|
-| `add <company> <grade> <salary>` | Add a new vacancy |
-| `list` | Display all saved vacancies |
-| `top <N>` | Display the N highest-paying vacancies |
-| `help` | Display available commands |
-| `exit` | Exit the application |
+| `add <company> <grade> <salary>` | Add a vacancy. |
+| `list` | Display all vacancies. |
+| `top <N>` | Display the top N vacancies by salary. |
+| `help` | Display available commands. |
+| `exit` | Exit the application. |
 
-Company names must be a single word. Supported grades are `junior`, `middle`, and `senior`. Salary must be a positive integer.
+### Adding a vacancy
 
-### Example
+Use the following format:
 
 ```text
-> add Ozon middle 250000
-Vacancy added successfully.
-
-> add Yandex senior 400000
-Vacancy added successfully.
-
-> add VK junior 180000
-Vacancy added successfully.
-
-> list
-
-Company              Grade          Salary
-----------------------------------------------
-Ozon                 middle         250000
-Yandex               senior         400000
-VK                   junior         180000
-
-> top 2
-
-Company              Grade          Salary
-----------------------------------------------
-Yandex               senior         400000
-Ozon                 middle         250000
-
-> exit
-Goodbye!
+add <company> <grade> <salary>
 ```
+
+Supported grades:
+
+- `junior`
+- `middle`
+- `senior`
+
+Company names containing multiple words must use underscores instead of spaces.
+
+Examples:
+
+```text
+add Google senior 450000
+add Bank_of_America middle 350000
+add Рога_и_Копыта senior 1000000
+```
+
+Underscores are automatically replaced with spaces before the vacancy is saved.
+
+For example:
+
+```text
+Bank_of_America
+```
+
+is stored as:
+
+```text
+Bank of America
+```
+
+### Listing vacancies
+
+```text
+list
+```
+
+Displays all saved vacancies.
+
+### Showing top vacancies
+
+```text
+top 3
+```
+
+Displays the three highest-paying vacancies in descending order of salary.
+
+## Validation and Duplicate Prevention
+
+Each vacancy is validated before being added.
+
+The application checks that:
+
+- The company name is not empty.
+- The salary is a positive integer.
+- The grade is one of the supported values.
+
+The application also prevents duplicate vacancies.
+
+A vacancy is considered a duplicate when all three fields match an existing record:
+
+- Company name (case-insensitive comparison).
+- Grade (case-insensitive comparison).
+- Salary.
+
+For example, adding `google senior 450000` when `Google senior 450000` already exists will be rejected.
+
+A vacancy with the same company and grade but a different salary is treated as a separate record.
+
+Invalid commands and duplicate entries produce user-friendly error messages. The application remains running, allowing the user to continue working.
 
 ## Data Persistence
 
-Vacancies are stored in:
+Vacancies are stored locally in:
 
 ```text
 data/vacancies.json
 ```
 
-The application loads existing records on startup and persists changes whenever a new vacancy is added.
+The application loads existing records on startup and saves changes after successful additions.
 
-If the data file does not exist, the application starts with an empty collection and creates the required directory when saving the first record.
+The JSON file is created automatically when saving data if the required directory does not exist.
 
 ## Design Principles
 
-- **Separation of concerns:** Domain logic, application services, storage, and CLI interaction are isolated into dedicated packages.
-- **Dependency inversion:** Business logic relies on an interface rather than a concrete persistence implementation.
-- **Explicit error handling:** Errors are wrapped with contextual information and support inspection through Go's standard error-handling APIs.
-- **Testability:** CLI input and output are abstracted through `io.Reader` and `io.Writer`.
-- **Encapsulation:** The application service owns the in-memory vacancy collection and exposes operations rather than its internal state.
+The project focuses on several core software engineering principles:
+
+- **Separation of concerns** — each package has a clearly defined responsibility.
+- **Dependency inversion** — application logic depends on an interface rather than a concrete storage implementation.
+- **Encapsulation** — application state is managed by the service layer.
+- **Explicit error handling** — errors are propagated, wrapped, and inspected using Go's standard error handling mechanisms.
+- **Testability** — CLI input and output are abstracted through `io.Reader` and `io.Writer`.
 
 ## Future Improvements
 
-Potential extensions include:
+Potential directions for extending the application:
 
 - Unit and integration tests.
-- Atomic file writes to improve persistence reliability.
-- Vacancy IDs and update/delete operations.
-- Filtering by company, grade, or salary range.
+- Atomic JSON file writes.
+- Vacancy identifiers and update/delete operations.
+- Filtering and searching vacancies.
 - Structured logging with `log/slog`.
 - PostgreSQL storage implementation.
-- HTTP API for remote access.
+- HTTP API.
 
 ---
 
-**Vacancy Tracker** is a Go project focused on clean package boundaries, interface-driven design, explicit error handling, and reliable local persistence.
+Vacancy Tracker is a Go project focused on clean package boundaries, interface-driven design, explicit error handling, and reliable local persistence.
