@@ -73,24 +73,35 @@ func (c *CLI) Run(ctx context.Context) error {
 
 func (c *CLI) add(ctx context.Context, parts []string) {
 	if len(parts) != 4 {
-		fmt.Fprintln(c.out, "Использование: add <компания> <грейд> <зарплата>")
+		fmt.Fprintln(c.out, `Ошибка: неверный формат команды add.
+
+Ожидаемый формат:
+  add <компания> <грейд> <зарплата>
+
+Если название компании состоит из нескольких слов,
+используй нижнее подчеркивание вместо пробелов.
+
+Пример:
+  add Рога_и_Копыта senior 1000000`)
 		return
 	}
 
+	company := parts[1]
+
 	salary, err := strconv.Atoi(parts[3])
 	if err != nil {
-		fmt.Fprintln(c.out, "Ошибка: зарплата должна быть целым числом")
+		fmt.Fprintln(c.out, "Ошибка: зарплата должна быть целым числом.")
+		fmt.Fprintln(c.out, "Пример: add Google senior 450000")
 		return
 	}
 
 	v := vacancy.Vacancy{
-		Company: parts[1],
+		Company: strings.ReplaceAll(company, "_", " "),
 		Grade:   strings.ToLower(parts[2]),
 		Salary:  salary,
 	}
 
 	if err = c.service.Add(ctx, v); err != nil {
-
 		if fieldErr, ok := errors.AsType[*vacancy.FieldError](err); ok {
 			fmt.Fprintf(c.out, "Ошибка в поле %s: %v\n", fieldErr.Field, fieldErr.Err)
 			return
@@ -100,7 +111,7 @@ func (c *CLI) add(ctx context.Context, parts []string) {
 		return
 	}
 
-	fmt.Fprintln(c.out, "Вакансия добавлена")
+	fmt.Fprintln(c.out, "Вакансия успешно добавлена.")
 }
 
 func (c *CLI) list(parts []string) {
@@ -161,5 +172,15 @@ func (c *CLI) printHelp() {
   list                              — показать все вакансии
   top <N>                           — показать N лучших вакансий
   help                              — показать помощь
-  exit                              — завершить программу`)
+  exit                              — завершить программу
+
+Важно:
+  Если название компании состоит из нескольких слов,
+  используй нижнее подчеркивание вместо пробелов.
+
+Примеры:
+  add Google senior 450000
+  add Рога_и_Копыта senior 1000000
+  add Bank_of_America middle 350000
+  top 3`)
 }
