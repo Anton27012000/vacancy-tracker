@@ -102,6 +102,11 @@ func (c *CLI) add(ctx context.Context, parts []string) {
 	}
 
 	if err = c.service.Add(ctx, v); err != nil {
+		if errors.Is(err, app.ErrDuplicateVacancy) {
+			fmt.Fprintln(c.out, "Ошибка: такая вакансия уже существует.")
+			return
+		}
+
 		if fieldErr, ok := errors.AsType[*vacancy.FieldError](err); ok {
 			fmt.Fprintf(c.out, "Ошибка в поле %s: %v\n", fieldErr.Field, fieldErr.Err)
 			return

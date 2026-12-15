@@ -2,12 +2,16 @@ package app
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"sort"
+	"strings"
 
 	"vacancy-tracker/internal/repository"
 	"vacancy-tracker/internal/vacancy"
 )
+
+var ErrDuplicateVacancy = errors.New("vacancy already exists")
 
 type Service struct {
 	repo      repository.Repository
@@ -33,6 +37,21 @@ func (s *Service) Load(ctx context.Context) error {
 func (s *Service) Add(ctx context.Context, v vacancy.Vacancy) error {
 	if err := v.Validate(); err != nil {
 		return err
+	}
+
+	for _, existing := range s.vacancies {
+		sameCompany := strings.EqualFold(
+			strings.TrimSpace(existing.Company),
+			strings.TrimSpace(v.Company),
+		)
+
+		sameGrade := strings.EqualFold(strings.TrimSpace(existing.Grade), strings.TrimSpace(v.Grade))
+
+		sameSalary := existing.Salary == v.Salary
+
+		if sameCompany && sameGrade && sameSalary {
+			return ErrDuplicateVacancy
+		}
 	}
 
 	s.vacancies = append(s.vacancies, v)
