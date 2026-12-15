@@ -25,8 +25,13 @@
     "salary": 280000
   },
   {
-    "company": "Рога_и_Копыта",
+    "company": "Рога и Копыта",
     "grade": "senior",
     "salary": 1000000
+  },
+  {
+    "company": "Bank of America",
+    "grade": "middle",
+    "salary": 350000
   }
 ]
